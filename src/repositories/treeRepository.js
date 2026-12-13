@@ -14,6 +14,8 @@ const DATA_FILE = IS_SERVERLESS
   ? path.join(os.tmpdir(), 'trees.json')
   : SEED_FILE;
 
+let memoryCache = null;
+
 function formatTreeId(num) {
   return `TP-${String(num).padStart(4, '0')}`;
 }
@@ -76,51 +78,66 @@ function normalizeTree(item, fallbackSeq = 1) {
   };
 }
 
+function loadSeedTrees() {
+  try {
+    if (!fs.existsSync(SEED_FILE)) return [];
+    const rawSeed = fs.readFileSync(SEED_FILE, 'utf8').trim();
+    if (!rawSeed) return [];
+    const parsedSeed = JSON.parse(rawSeed);
+    if (!Array.isArray(parsedSeed)) return [];
+    return parsedSeed
+      .map((t, idx) => normalizeTree(t, idx + 1))
+      .filter(Boolean);
+  } catch (_) {
+    return [];
+  }
+}
+
 function ensureDataFile() {
-  if (!fs.existsSync(DATA_FILE)) {
-    const dir = path.dirname(DATA_FILE);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
+  const seedTrees = loadSeedTrees();
 
-    let seedJson = '[]';
-    if (fs.existsSync(SEED_FILE)) {
-      try {
-        const rawSeed = fs.readFileSync(SEED_FILE, 'utf8').trim();
-        if (rawSeed) {
-          const parsedSeed = JSON.parse(rawSeed);
-          if (Array.isArray(parsedSeed)) {
-            seedJson = JSON.stringify(
-              parsedSeed
-                .map((t, i) => normalizeTree(t, i + 1))
-                .filter(Boolean),
-              null,
-              2
-            );
-          }
-        }
-      } catch (_) {
-        seedJson = '[]';
+  if (memoryCache === null) {
+    memoryCache = seedTrees;
+  }
+
+  try {
+    if (!fs.existsSync(DATA_FILE)) {
+      const dir = path.dirname(DATA_FILE);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
       }
+      fs.writeFileSync(DATA_FILE, JSON.stringify(seedTrees, null, 2), 'utf8');
     }
-
-    fs.writeFileSync(DATA_FILE, seedJson, 'utf8');
+  } catch (_) {
+    // Ignore filesystem errors and fall back to memoryCache
   }
 }
 
 function readAll() {
   ensureDataFile();
+
   try {
-    const raw = fs.readFileSync(DATA_FILE, 'utf8').trim();
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map((item, index) => normalizeTree(item, index + 1))
-      .filter(Boolean);
+    if (fs.existsSync(DATA_FILE)) {
+      const raw = fs.readFileSync(DATA_FILE, 'utf8').trim();
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          const normalized = parsed
+            .map((item, index) => normalizeTree(item, index + 1))
+            .filter(Boolean);
+
+          if (normalized.length > 0 || !memoryCache || memoryCache.length === 0) {
+            memoryCache = normalized;
+            return normalized;
+          }
+        }
+      }
+    }
   } catch (_) {
-    return [];
+    // Fall back to memoryCache below
   }
+
+  return Array.isArray(memoryCache) ? [...memoryCache] : [];
 }
 
 function writeAll(trees) {
@@ -129,11 +146,20 @@ function writeAll(trees) {
     ? trees.map((item, idx) => normalizeTree(item, idx + 1)).filter(Boolean)
     : [];
 
-  const dir = path.dirname(DATA_FILE);
-  const tempFile = path.join(dir, `trees-${process.pid}-${Date.now()}.json.tmp`);
+  memoryCache = normalizedList;
 
-  fs.writeFileSync(tempFile, JSON.stringify(normalizedList, null, 2), 'utf8');
-  fs.renameSync(tempFile, DATA_FILE);
+  try {
+    const dir = path.dirname(DATA_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const tempFile = path.join(dir, `trees-${process.pid}-${Date.now()}.json.tmp`);
+    fs.writeFileSync(tempFile, JSON.stringify(normalizedList, null, 2), 'utf8');
+    fs.renameSync(tempFile, DATA_FILE);
+  } catch (_) {
+    // Keep updated data in memoryCache even if disk/tmp write is restricted
+  }
+
   return normalizedList;
 }
 
