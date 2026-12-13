@@ -1,108 +1,86 @@
-const fs = require('fs').promises;
+const fs = require('fs');
 const path = require('path');
+const os = require('os');
 
-const DATA_FILE = path.resolve(__dirname, '../../data/trees.json');
+const SEED_FILE = path.join(process.cwd(), 'data', 'trees.json');
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL ||
+  process.env.AWS_LAMBDA_FUNCTION_NAME ||
+  process.env.NETLIFY
+);
 
-class TreeRepository {
-  constructor(filePath = DATA_FILE) {
-    this.filePath = filePath;
-    this.writeQueue = Promise.resolve();
-  }
+const DATA_FILE = IS_SERVERLESS
+  ? path.join(os.tmpdir(), 'trees.json')
+  : SEED_FILE;
 
-  async _readStore() {
-    const raw = await fs.readFile(this.filePath, 'utf8');
-    const parsed = JSON.parse(raw);
-    return {
-      meta: parsed.meta || { lastSequence: 0 },
-      trees: Array.isArray(parsed.trees) ? parsed.trees : []
-    };
-  }
+function ensureDataFile() {
+  if (!fs.existsSync(DATA_FILE)) {
+    const dir = path.dirname(DATA_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
 
-  async _writeStore(store) {
-    const tempPath = `${this.filePath}.tmp`;
-    await fs.writeFile(tempPath, JSON.stringify(store, null, 2), 'utf8');
-    await fs.rename(tempPath, this.filePath);
-  }
+    const seedContent = fs.existsSync(SEED_FILE)
+      ? fs.readFileSync(SEED_FILE, 'utf8')
+      : '[]';
 
-  _enqueueWrite(task) {
-    const next = this.writeQueue.then(task, task);
-    this.writeQueue = next.catch(() => {});
-    return next;
-  }
-
-  async findAll() {
-    const store = await this._readStore();
-    return store.trees;
-  }
-
-  async findById(treeId) {
-    const store = await this._readStore();
-    return store.trees.find((t) => t.treeId === treeId) || null;
-  }
-
-  async createTreeWithSequence(buildTreeFn) {
-    return this._enqueueWrite(async () => {
-      const store = await this._readStore();
-      const nextSeq = (store.meta.lastSequence || 0) + 1;
-      const treeId = `TP-${String(nextSeq).padStart(4, '0')}`;
-      const tree = buildTreeFn(treeId);
-
-      store.meta.lastSequence = nextSeq;
-      store.trees.push(tree);
-      await this._writeStore(store);
-      return tree;
-    });
-  }
-
-  async updateTreeById(treeId, updaterFn) {
-    return this._enqueueWrite(async () => {
-      const store = await this._readStore();
-      const index = store.trees.findIndex((t) => t.treeId === treeId);
-      if (index === -1) return null;
-
-      const updated = updaterFn(store.trees[index]);
-      store.trees[index] = updated;
-      await this._writeStore(store);
-      return updated;
-    });
-  }
-
-  async linkReplacementTrees(deadTreeId, buildReplacementFn) {
-    return this._enqueueWrite(async () => {
-      const store = await this._readStore();
-      const deadIndex = store.trees.findIndex((t) => t.treeId === deadTreeId);
-      if (deadIndex === -1) return null;
-
-      const deadTree = store.trees[deadIndex];
-      const nextSeq = (store.meta.lastSequence || 0) + 1;
-      const replacementId = `TP-${String(nextSeq).padStart(4, '0')}`;
-
-      const replacementTree = buildReplacementFn(replacementId, deadTree);
-      const updatedDeadTree = {
-        ...deadTree,
-        replacedByTreeId: replacementId,
-        timeline: [
-          ...deadTree.timeline,
-          {
-            updateId: `UPD-${deadTree.treeId}-${String(deadTree.timeline.length + 1).padStart(3, '0')}`,
-            observationDate: replacementTree.plantationDate,
-            reportedCondition: 'replacement_registered',
-            notes: `Replacement tree ${replacementId} registered. Original record preserved.`,
-            evidenceType: 'independently_verified',
-            submittedBy: replacementTree.caretaker.name,
-            submittedAt: new Date().toISOString()
-          }
-        ]
-      };
-
-      store.meta.lastSequence = nextSeq;
-      store.trees[deadIndex] = updatedDeadTree;
-      store.trees.push(replacementTree);
-
-      await this._writeStore(store);
-      return { originalTree: updatedDeadTree, replacementTree };
-    });
+    fs.writeFileSync(DATA_FILE, seedContent, 'utf8');
   }
 }
 
-module.exports = new TreeRepository();
+function readAll() {
+  ensureDataFile();
+  const raw = fs.readFileSync(DATA_FILE, 'utf8').trim();
+  if (!raw) return [];
+  const parsed = JSON.parse(raw);
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+function writeAll(trees) {
+  ensureDataFile();
+  const dir = path.dirname(DATA_FILE);
+  const tempFile = path.join(dir, `trees-${process.pid}-${Date.now()}.json.tmp`);
+
+  fs.writeFileSync(tempFile, JSON.stringify(trees, null, 2), 'utf8');
+  fs.renameSync(tempFile, DATA_FILE);
+}
+
+function getAllTrees() {
+  return readAll();
+}
+
+function getTreeById(id) {
+  const trees = readAll();
+  return trees.find((tree) => String(tree.id) === String(id)) || null;
+}
+
+function createTree(newTree) {
+  const trees = readAll();
+  trees.push(newTree);
+  writeAll(trees);
+  return newTree;
+}
+
+function updateTree(id, updates) {
+  const trees = readAll();
+  const index = trees.findIndex((tree) => String(tree.id) === String(id));
+  if (index === -1) return null;
+
+  trees[index] = {
+    ...trees[index],
+    ...updates,
+    id: trees[index].id
+  };
+
+  writeAll(trees);
+  return trees[index];
+}
+
+module.exports = {
+  DATA_FILE,
+  SEED_FILE,
+  getAllTrees,
+  getTreeById,
+  createTree,
+  updateTree
+};
