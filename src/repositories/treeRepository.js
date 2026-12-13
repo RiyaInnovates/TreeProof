@@ -46,38 +46,90 @@ function writeAll(trees) {
   return trees;
 }
 
+function formatTreeId(num) {
+  return `TP-${String(num).padStart(4, '0')}`;
+}
+
+function parseTreeNumber(id) {
+  if (!id) return 0;
+  const match = String(id).match(/(\d+)$/);
+  return match ? parseInt(match[1], 10) : 0;
+}
+
+function getNextSequenceNumber(trees) {
+  let maxNum = 0;
+  for (const tree of trees) {
+    const candidate = Math.max(
+      parseTreeNumber(tree && tree.id),
+      parseTreeNumber(tree && tree.treeId),
+      Number(tree && tree.sequence) || 0
+    );
+    if (candidate > maxNum) {
+      maxNum = candidate;
+    }
+  }
+  return maxNum + 1;
+}
+
 function findAll() {
   return readAll();
 }
 
 function findById(id) {
   const trees = readAll();
-  return trees.find((tree) => String(tree.id) === String(id)) || null;
+  return (
+    trees.find(
+      (tree) =>
+        String(tree.id).toLowerCase() === String(id).toLowerCase() ||
+        String(tree.treeId || '').toLowerCase() === String(id).toLowerCase()
+    ) || null
+  );
+}
+
+function createTreeWithSequence(payload = {}, count = 1) {
+  const trees = readAll();
+  const safeCount = Math.max(1, parseInt(count, 10) || 1);
+  let nextNum = getNextSequenceNumber(trees);
+  const created = [];
+
+  for (let i = 0; i < safeCount; i++) {
+    const seq = nextNum++;
+    const generatedId = payload.id && safeCount === 1 ? payload.id : formatTreeId(seq);
+    const treeRecord = {
+      ...payload,
+      id: generatedId,
+      treeId: generatedId,
+      sequence: seq,
+      status: payload.status || 'reported_alive',
+      createdAt: payload.createdAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    trees.push(treeRecord);
+    created.push(treeRecord);
+  }
+
+  writeAll(trees);
+  return safeCount === 1 ? created[0] : created;
 }
 
 function create(newTree) {
-  const trees = readAll();
-  trees.push(newTree);
-  writeAll(trees);
-  return newTree;
-}
-
-function createMany(newTrees) {
-  const trees = readAll();
-  trees.push(...newTrees);
-  writeAll(trees);
-  return newTrees;
+  return createTreeWithSequence(newTree, 1);
 }
 
 function update(id, updates) {
   const trees = readAll();
-  const index = trees.findIndex((tree) => String(tree.id) === String(id));
+  const index = trees.findIndex(
+    (tree) =>
+      String(tree.id).toLowerCase() === String(id).toLowerCase() ||
+      String(tree.treeId || '').toLowerCase() === String(id).toLowerCase()
+  );
   if (index === -1) return null;
 
   trees[index] = {
     ...trees[index],
     ...updates,
-    id: trees[index].id
+    id: trees[index].id,
+    updatedAt: new Date().toISOString()
   };
 
   writeAll(trees);
@@ -86,7 +138,9 @@ function update(id, updates) {
 
 function save(tree) {
   const trees = readAll();
-  const index = trees.findIndex((t) => String(t.id) === String(tree.id));
+  const index = trees.findIndex(
+    (t) => String(t.id).toLowerCase() === String(tree.id).toLowerCase()
+  );
   if (index === -1) {
     trees.push(tree);
   } else {
@@ -102,7 +156,7 @@ module.exports = {
   findAll,
   findById,
   create,
-  createMany,
+  createTreeWithSequence,
   update,
   save,
   saveAll: writeAll,
