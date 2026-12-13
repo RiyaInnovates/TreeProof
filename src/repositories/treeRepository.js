@@ -6,12 +6,30 @@ const SEED_FILE = path.join(process.cwd(), 'data', 'trees.json');
 const IS_SERVERLESS = Boolean(
   process.env.VERCEL ||
   process.env.AWS_LAMBDA_FUNCTION_NAME ||
-  process.env.NETLIFY
+  process.env.NETLIFY ||
+  process.cwd().startsWith('/var/task')
 );
 
 const DATA_FILE = IS_SERVERLESS
   ? path.join(os.tmpdir(), 'trees.json')
   : SEED_FILE;
+
+function normalizeTreeRecord(item, fallbackSeq = 0) {
+  if (!item || typeof item !== 'object') return null;
+  const seq = Number(item.sequence) || parseTreeNumber(item.id || item.treeId) || fallbackSeq;
+  const id = item.id || item.treeId || (seq > 0 ? formatTreeId(seq) : '');
+  return {
+    name: '',
+    species: item.species || item.treeSpecies || '',
+    location: item.location || '',
+    caretaker: item.caretaker || '',
+    status: item.status || 'reported_alive',
+    ...item,
+    id,
+    treeId: item.treeId || id,
+    name: typeof item.name === 'string' ? item.name : (item.species || item.treeSpecies || '')
+  };
+}
 
 function ensureDataFile() {
   if (!fs.existsSync(DATA_FILE)) {
@@ -20,9 +38,24 @@ function ensureDataFile() {
       fs.mkdirSync(dir, { recursive: true });
     }
 
-    const seedContent = fs.existsSync(SEED_FILE)
-      ? fs.readFileSync(SEED_FILE, 'utf8')
-      : '[]';
+    let seedContent = '[]';
+    if (fs.existsSync(SEED_FILE)) {
+      const rawSeed = fs.readFileSync(SEED_FILE, 'utf8').trim();
+      if (rawSeed) {
+        try {
+          const parsedSeed = JSON.parse(rawSeed);
+          if (Array.isArray(parsedSeed)) {
+            seedContent = JSON.stringify(
+              parsedSeed.map((t, idx) => normalizeTreeRecord(t, idx + 1)).filter(Boolean),
+              null,
+              2
+            );
+          }
+        } catch (_) {
+          seedContent = '[]';
+        }
+      }
+    }
 
     fs.writeFileSync(DATA_FILE, seedContent, 'utf8');
   }
@@ -30,20 +63,30 @@ function ensureDataFile() {
 
 function readAll() {
   ensureDataFile();
-  const raw = fs.readFileSync(DATA_FILE, 'utf8').trim();
-  if (!raw) return [];
-  const parsed = JSON.parse(raw);
-  return Array.isArray(parsed) ? parsed : [];
+  try {
+    const raw = fs.readFileSync(DATA_FILE, 'utf8').trim();
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((item, index) => normalizeTreeRecord(item, index + 1))
+      .filter(Boolean);
+  } catch (_) {
+    return [];
+  }
 }
 
 function writeAll(trees) {
   ensureDataFile();
+  const safeList = Array.isArray(trees)
+    ? trees.map((item, index) => normalizeTreeRecord(item, index + 1)).filter(Boolean)
+    : [];
   const dir = path.dirname(DATA_FILE);
   const tempFile = path.join(dir, `trees-${process.pid}-${Date.now()}.json.tmp`);
 
-  fs.writeFileSync(tempFile, JSON.stringify(trees, null, 2), 'utf8');
+  fs.writeFileSync(tempFile, JSON.stringify(safeList, null, 2), 'utf8');
   fs.renameSync(tempFile, DATA_FILE);
-  return trees;
+  return safeList;
 }
 
 function formatTreeId(num) {
@@ -59,10 +102,11 @@ function parseTreeNumber(id) {
 function getNextSequenceNumber(trees) {
   let maxNum = 0;
   for (const tree of trees) {
+    if (!tree || typeof tree !== 'object') continue;
     const candidate = Math.max(
-      parseTreeNumber(tree && tree.id),
-      parseTreeNumber(tree && tree.treeId),
-      Number(tree && tree.sequence) || 0
+      parseTreeNumber(tree.id),
+      parseTreeNumber(tree.treeId),
+      Number(tree.sequence) || 0
     );
     if (candidate > maxNum) {
       maxNum = candidate;
@@ -76,13 +120,33 @@ function findAll() {
 }
 
 function findById(id) {
+  if (!id) return null;
+  const target = String(id).toLowerCase();
   const trees = readAll();
   return (
     trees.find(
       (tree) =>
-        String(tree.id).toLowerCase() === String(id).toLowerCase() ||
-        String(tree.treeId || '').toLowerCase() === String(id).toLowerCase()
+        tree &&
+        (String(tree.id || '').toLowerCase() === target ||
+          String(tree.treeId || '').toLowerCase() === target)
     ) || null
+  );
+}
+
+function buildRecordFromBuilder(builder, seq, trees) {
+  const built = builder(seq, trees, formatTreeId(seq));
+  const generatedId = formatTreeId(seq);
+  return normalizeTreeRecord(
+    {
+      id: generatedId,
+      treeId: generatedId,
+      sequence: seq,
+      status: 'reported_alive',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      ...(built && typeof built === 'object' ? built : {})
+    },
+    seq
   );
 }
 
@@ -95,16 +159,7 @@ function createTreeWithSequence(arg1 = {}, arg2 = 1) {
     const count = Math.max(1, parseInt(arg2, 10) || 1);
     for (let i = 0; i < count; i++) {
       const seq = nextNum++;
-      const built = arg1(seq, trees, formatTreeId(seq));
-      const record = {
-        id: formatTreeId(seq),
-        treeId: formatTreeId(seq),
-        sequence: seq,
-        status: 'reported_alive',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        ...(built && typeof built === 'object' ? built : {})
-      };
+      const record = buildRecordFromBuilder(arg1, seq, trees);
       trees.push(record);
       created.push(record);
     }
@@ -116,16 +171,7 @@ function createTreeWithSequence(arg1 = {}, arg2 = 1) {
     const count = Math.max(1, parseInt(arg1.count || arg2, 10) || 1);
     for (let i = 0; i < count; i++) {
       const seq = nextNum++;
-      const built = arg1.builder(seq, trees, formatTreeId(seq));
-      const record = {
-        id: formatTreeId(seq),
-        treeId: formatTreeId(seq),
-        sequence: seq,
-        status: 'reported_alive',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        ...(built && typeof built === 'object' ? built : {})
-      };
+      const record = buildRecordFromBuilder(arg1.builder, seq, trees);
       trees.push(record);
       created.push(record);
     }
@@ -140,15 +186,18 @@ function createTreeWithSequence(arg1 = {}, arg2 = 1) {
     const seq = nextNum++;
     const generatedId =
       payload.id && safeCount === 1 ? payload.id : formatTreeId(seq);
-    const treeRecord = {
-      ...payload,
-      id: generatedId,
-      treeId: generatedId,
-      sequence: seq,
-      status: payload.status || 'reported_alive',
-      createdAt: payload.createdAt || new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
+    const treeRecord = normalizeTreeRecord(
+      {
+        ...payload,
+        id: generatedId,
+        treeId: generatedId,
+        sequence: seq,
+        status: payload.status || 'reported_alive',
+        createdAt: payload.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      },
+      seq
+    );
     trees.push(treeRecord);
     created.push(treeRecord);
   }
@@ -162,37 +211,48 @@ function create(newTree) {
 }
 
 function update(id, updates) {
+  if (!id) return null;
+  const target = String(id).toLowerCase();
   const trees = readAll();
   const index = trees.findIndex(
     (tree) =>
-      String(tree.id).toLowerCase() === String(id).toLowerCase() ||
-      String(tree.treeId || '').toLowerCase() === String(id).toLowerCase()
+      tree &&
+      (String(tree.id || '').toLowerCase() === target ||
+        String(tree.treeId || '').toLowerCase() === target)
   );
   if (index === -1) return null;
 
-  trees[index] = {
-    ...trees[index],
-    ...updates,
-    id: trees[index].id,
-    updatedAt: new Date().toISOString()
-  };
+  const updated = normalizeTreeRecord(
+    {
+      ...trees[index],
+      ...(updates && typeof updates === 'object' ? updates : {}),
+      id: trees[index].id,
+      updatedAt: new Date().toISOString()
+    },
+    trees[index].sequence || index + 1
+  );
 
+  trees[index] = updated;
   writeAll(trees);
-  return trees[index];
+  return updated;
 }
 
 function save(tree) {
+  if (!tree || typeof tree !== 'object') return null;
   const trees = readAll();
+  const normalized = normalizeTreeRecord(tree, getNextSequenceNumber(trees));
   const index = trees.findIndex(
-    (t) => String(t.id).toLowerCase() === String(tree.id).toLowerCase()
+    (t) =>
+      t &&
+      String(t.id || '').toLowerCase() === String(normalized.id || '').toLowerCase()
   );
   if (index === -1) {
-    trees.push(tree);
+    trees.push(normalized);
   } else {
-    trees[index] = tree;
+    trees[index] = normalized;
   }
   writeAll(trees);
-  return tree;
+  return normalized;
 }
 
 module.exports = {
