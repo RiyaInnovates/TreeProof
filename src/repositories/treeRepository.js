@@ -86,15 +86,60 @@ function findById(id) {
   );
 }
 
-function createTreeWithSequence(payload = {}, count = 1) {
+function createTreeWithSequence(arg1 = {}, arg2 = 1) {
   const trees = readAll();
-  const safeCount = Math.max(1, parseInt(count, 10) || 1);
   let nextNum = getNextSequenceNumber(trees);
   const created = [];
 
+  if (typeof arg1 === 'function') {
+    const count = Math.max(1, parseInt(arg2, 10) || 1);
+    for (let i = 0; i < count; i++) {
+      const seq = nextNum++;
+      const built = arg1(seq, trees, formatTreeId(seq));
+      const record = {
+        id: formatTreeId(seq),
+        treeId: formatTreeId(seq),
+        sequence: seq,
+        status: 'reported_alive',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        ...(built && typeof built === 'object' ? built : {})
+      };
+      trees.push(record);
+      created.push(record);
+    }
+    writeAll(trees);
+    return count === 1 ? created[0] : created;
+  }
+
+  if (arg1 && typeof arg1.builder === 'function') {
+    const count = Math.max(1, parseInt(arg1.count || arg2, 10) || 1);
+    for (let i = 0; i < count; i++) {
+      const seq = nextNum++;
+      const built = arg1.builder(seq, trees, formatTreeId(seq));
+      const record = {
+        id: formatTreeId(seq),
+        treeId: formatTreeId(seq),
+        sequence: seq,
+        status: 'reported_alive',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        ...(built && typeof built === 'object' ? built : {})
+      };
+      trees.push(record);
+      created.push(record);
+    }
+    writeAll(trees);
+    return count === 1 ? created[0] : created;
+  }
+
+  const payload = arg1 && typeof arg1 === 'object' ? arg1 : {};
+  const safeCount = Math.max(1, parseInt(arg2, 10) || 1);
+
   for (let i = 0; i < safeCount; i++) {
     const seq = nextNum++;
-    const generatedId = payload.id && safeCount === 1 ? payload.id : formatTreeId(seq);
+    const generatedId =
+      payload.id && safeCount === 1 ? payload.id : formatTreeId(seq);
     const treeRecord = {
       ...payload,
       id: generatedId,
