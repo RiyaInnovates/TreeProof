@@ -14,26 +14,42 @@ function diffDays(earlierIso, laterIso) {
 }
 
 function addDaysIso(isoDate, days) {
-  const base = new Date(`${isoDate}T00:00:00Z`);
+  const safeDate = isoDate && /^\d{4}-\d{2}-\d{2}$/.test(String(isoDate).trim())
+    ? String(isoDate).trim()
+    : getTodayIsoDate();
+  const base = new Date(`${safeDate}T00:00:00Z`);
   base.setUTCDate(base.getUTCDate() + days);
   return base.toISOString().slice(0, 10);
 }
 
 function enrichTree(tree, options = { publicOnly: false }) {
+  const safeTree = tree && typeof tree === 'object' ? tree : {};
   const today = getTodayIsoDate();
   const canBeOverdue =
-    ACTIVE_STATUSES.includes(tree.status) && Boolean(tree.nextVerificationDate);
-  const isOverdue = canBeOverdue && today > tree.nextVerificationDate;
-  const daysOverdue = isOverdue ? diffDays(tree.nextVerificationDate, today) : 0;
+    ACTIVE_STATUSES.includes(safeTree.status) &&
+    Boolean(safeTree.nextVerificationDate);
+  const isOverdue = canBeOverdue && today > safeTree.nextVerificationDate;
+  const daysOverdue = isOverdue ? diffDays(safeTree.nextVerificationDate, today) : 0;
 
-  const isReplacement = Boolean(tree.replacesTreeId);
+  const isReplacement = Boolean(safeTree.replacesTreeId);
+  const caretaker =
+    safeTree.caretaker && typeof safeTree.caretaker === 'object'
+      ? safeTree.caretaker
+      : {};
 
   const sanitizedCaretaker = options.publicOnly
-    ? { name: tree.caretaker.name }
-    : { name: tree.caretaker.name, contact: tree.caretaker.contact };
+    ? { name: caretaker.name || '' }
+    : { name: caretaker.name || '', contact: caretaker.contact || '' };
 
   return {
-    ...tree,
+    ...safeTree,
+    id: safeTree.treeId || safeTree.id || '',
+    treeId: safeTree.treeId || safeTree.id || '',
+    species: safeTree.species || '',
+    location: safeTree.location || '',
+    organisation: safeTree.organisation || '',
+    status: safeTree.status || 'reported_alive',
+    timeline: Array.isArray(safeTree.timeline) ? safeTree.timeline : [],
     caretaker: sanitizedCaretaker,
     isOverdue,
     daysOverdue,
@@ -54,38 +70,41 @@ function mapConditionToStatus(condition) {
     case 'needs attention':
       return 'needs_attention';
     default:
-      return 'awaiting_verification';
+      return 'reported_alive';
   }
 }
 
 class TreeService {
   async listTrees(filters = {}, options = { publicOnly: false }) {
     const rawTrees = await treeRepository.findAll();
-    let list = rawTrees.map((t) => enrichTree(t, options));
+    let list = (Array.isArray(rawTrees) ? rawTrees : []).map((t) =>
+      enrichTree(t, options)
+    );
 
-    if (filters.search && filters.search.trim()) {
-      const q = filters.search.trim().toLowerCase();
+    if (filters && filters.search && String(filters.search).trim()) {
+      const q = String(filters.search).trim().toLowerCase();
       list = list.filter(
         (t) =>
-          t.treeId.toLowerCase().includes(q) ||
-          t.species.toLowerCase().includes(q) ||
-          t.location.toLowerCase().includes(q) ||
-          t.organisation.toLowerCase().includes(q) ||
-          t.caretaker.name.toLowerCase().includes(q)
+          String(t.treeId || '').toLowerCase().includes(q) ||
+          String(t.species || '').toLowerCase().includes(q) ||
+          String(t.location || '').toLowerCase().includes(q) ||
+          String(t.organisation || '').toLowerCase().includes(q) ||
+          String((t.caretaker && t.caretaker.name) || '').toLowerCase().includes(q)
       );
     }
 
-    if (filters.status && filters.status !== 'all') {
+    if (filters && filters.status && filters.status !== 'all') {
       list = list.filter((t) => t.status === filters.status);
     }
 
-    if (filters.organisation && filters.organisation !== 'all') {
+    if (filters && filters.organisation && filters.organisation !== 'all') {
+      const targetOrg = String(filters.organisation).trim().toLowerCase();
       list = list.filter(
-        (t) => t.organisation.toLowerCase() === filters.organisation.trim().toLowerCase()
+        (t) => String(t.organisation || '').toLowerCase() === targetOrg
       );
     }
 
-    if (filters.overdue === 'true' || filters.overdue === true) {
+    if (filters && (filters.overdue === 'true' || filters.overdue === true)) {
       list = list.filter((t) => t.isOverdue);
     }
 
@@ -101,16 +120,17 @@ class TreeService {
   async getTreeTimeline(treeId) {
     const tree = await treeRepository.findById(treeId);
     if (!tree) return null;
+    const timeline = Array.isArray(tree.timeline) ? tree.timeline : [];
     return {
       treeId: tree.treeId,
       status: tree.status,
-      timeline: [...tree.timeline].sort((a, b) =>
-        a.observationDate.localeCompare(b.observationDate)
+      timeline: [...timeline].sort((a, b) =>
+        String(a.observationDate || '').localeCompare(String(b.observationDate || ''))
       )
     };
   }
 
-  async registerTree(payload) {
+  async registerTree(payload = {}) {
     const evidenceType = VALID_EVIDENCE.includes(payload.evidenceType)
       ? payload.evidenceType
       : 'self_reported';
@@ -128,24 +148,33 @@ class TreeService {
         ? 'needs_attention'
         : rawCond === 'dead' || rawCond === 'reported_dead'
         ? 'dead'
-        : 'awaiting_verification';
+        : 'alive';
 
     const initialStatus = mapConditionToStatus(initialCondition);
-
+    const plantationDate = payload.plantationDate || getTodayIsoDate();
     const nextVerificationDate =
-      payload.nextVerificationDate || addDaysIso(payload.plantationDate, 60);
+      payload.nextVerificationDate || addDaysIso(plantationDate, 60);
+
+    const species = String(payload.species || '').trim();
+    const location = String(payload.location || '').trim();
+    const caretakerName = String(payload.caretakerName || '').trim();
+    const caretakerContact = String(payload.caretakerContact || '').trim();
+    const organisation = String(payload.organisation || '').trim();
+    const notes = String(
+      payload.notes || 'Initial tree registration logged.'
+    ).trim();
 
     const created = await treeRepository.createTreeWithSequence((treeId) => ({
       treeId,
-      species: payload.species.trim(),
-      plantationDate: payload.plantationDate,
-      location: payload.location.trim(),
+      species,
+      plantationDate,
+      location,
       coordinates: payload.coordinates || null,
       caretaker: {
-        name: payload.caretakerName.trim(),
-        contact: (payload.caretakerContact || '').trim()
+        name: caretakerName,
+        contact: caretakerContact
       },
-      organisation: payload.organisation.trim(),
+      organisation,
       status: initialStatus,
       nextVerificationDate,
       replacesTreeId: null,
@@ -154,11 +183,11 @@ class TreeService {
       timeline: [
         {
           updateId: `UPD-${treeId}-001`,
-          observationDate: payload.plantationDate,
+          observationDate: plantationDate,
           reportedCondition: initialCondition,
-          notes: (payload.notes || 'Initial tree registration logged.').trim(),
+          notes,
           evidenceType,
-          submittedBy: payload.caretakerName.trim(),
+          submittedBy: caretakerName,
           submittedAt: new Date().toISOString()
         }
       ]
@@ -167,7 +196,7 @@ class TreeService {
     return enrichTree(created);
   }
 
-  async addTreeUpdate(treeId, payload) {
+  async addTreeUpdate(treeId, payload = {}) {
     const existing = await treeRepository.findById(treeId);
     if (!existing) {
       return { error: { status: 404, message: `Tree ${treeId} not found.` } };
@@ -186,21 +215,29 @@ class TreeService {
       ? payload.evidenceType
       : 'self_reported';
 
-    const nextStatus = mapConditionToStatus(payload.reportedCondition);
+    const reportedCondition = String(payload.reportedCondition || 'alive')
+      .trim()
+      .toLowerCase();
+    const observationDate = payload.observationDate || getTodayIsoDate();
+    const nextStatus = mapConditionToStatus(reportedCondition);
     const nextVerificationDate =
-      payload.reportedCondition === 'dead'
+      reportedCondition === 'dead'
         ? null
-        : payload.nextVerificationDate || addDaysIso(payload.observationDate, 60);
+        : payload.nextVerificationDate || addDaysIso(observationDate, 60);
 
     const updated = await treeRepository.updateTreeById(treeId, (current) => {
-      const nextNum = current.timeline.length + 1;
+      const currentTimeline = Array.isArray(current.timeline) ? current.timeline : [];
+      const nextNum = currentTimeline.length + 1;
+      const defaultSubmitter =
+        (current.caretaker && current.caretaker.name) || 'Caretaker';
+
       const entry = {
         updateId: `UPD-${current.treeId}-${String(nextNum).padStart(3, '0')}`,
-        observationDate: payload.observationDate,
-        reportedCondition: payload.reportedCondition,
-        notes: (payload.notes || '').trim(),
+        observationDate,
+        reportedCondition,
+        notes: String(payload.notes || '').trim(),
         evidenceType,
-        submittedBy: (payload.submittedBy || current.caretaker.name).trim(),
+        submittedBy: String(payload.submittedBy || defaultSubmitter).trim(),
         submittedAt: new Date().toISOString()
       };
 
@@ -208,17 +245,19 @@ class TreeService {
         ...current,
         status: nextStatus,
         nextVerificationDate,
-        timeline: [...current.timeline, entry]
+        timeline: [...currentTimeline, entry]
       };
     });
 
     return { tree: enrichTree(updated) };
   }
 
-  async registerReplacementTree(deadTreeId, payload) {
+  async registerReplacementTree(deadTreeId, payload = {}) {
     const original = await treeRepository.findById(deadTreeId);
     if (!original) {
-      return { error: { status: 404, message: `Original tree ${deadTreeId} not found.` } };
+      return {
+        error: { status: 404, message: `Original tree ${deadTreeId} not found.` }
+      };
     }
 
     if (original.status !== 'reported_dead') {
@@ -246,38 +285,45 @@ class TreeService {
     const result = await treeRepository.linkReplacementTrees(
       deadTreeId,
       (replacementId, deadTree) => {
-        const species = (payload.species || deadTree.species).trim();
-        const location = (payload.location || deadTree.location).trim();
-        const organisation = (payload.organisation || deadTree.organisation).trim();
-        const caretakerName = (payload.caretakerName || deadTree.caretaker.name).trim();
-        const caretakerContact = (
-          payload.caretakerContact ||
-          deadTree.caretaker.contact ||
-          ''
+        const origCaretaker =
+          deadTree.caretaker && typeof deadTree.caretaker === 'object'
+            ? deadTree.caretaker
+            : {};
+        const species = String(payload.species || deadTree.species || '').trim();
+        const location = String(payload.location || deadTree.location || '').trim();
+        const organisation = String(
+          payload.organisation || deadTree.organisation || ''
         ).trim();
+        const caretakerName = String(
+          payload.caretakerName || origCaretaker.name || ''
+        ).trim();
+        const caretakerContact = String(
+          payload.caretakerContact || origCaretaker.contact || ''
+        ).trim();
+        const plantationDate = payload.plantationDate || getTodayIsoDate();
 
         return {
           treeId: replacementId,
           species,
-          plantationDate: payload.plantationDate,
+          plantationDate,
           location,
           coordinates: payload.coordinates || deadTree.coordinates || null,
           caretaker: { name: caretakerName, contact: caretakerContact },
           organisation,
           status: 'reported_alive',
           nextVerificationDate:
-            payload.nextVerificationDate || addDaysIso(payload.plantationDate, 60),
+            payload.nextVerificationDate || addDaysIso(plantationDate, 60),
           replacesTreeId: deadTree.treeId,
           replacedByTreeId: null,
           createdAt: new Date().toISOString(),
           timeline: [
             {
               updateId: `UPD-${replacementId}-001`,
-              observationDate: payload.plantationDate,
+              observationDate: plantationDate,
               reportedCondition: 'alive',
-              notes: (
+              notes: String(
                 payload.notes ||
-                `Registered as replacement for dead tree ${deadTree.treeId}.`
+                  `Registered as replacement for dead tree ${deadTree.treeId}.`
               ).trim(),
               evidenceType,
               submittedBy: caretakerName,
@@ -288,6 +334,12 @@ class TreeService {
       }
     );
 
+    if (!result) {
+      return {
+        error: { status: 404, message: `Original tree ${deadTreeId} not found.` }
+      };
+    }
+
     return {
       originalTree: enrichTree(result.originalTree),
       replacementTree: enrichTree(result.replacementTree)
@@ -295,7 +347,10 @@ class TreeService {
   }
 
   async getDashboardSummary() {
-    const trees = (await treeRepository.findAll()).map((t) => enrichTree(t));
+    const rawTrees = await treeRepository.findAll();
+    const trees = (Array.isArray(rawTrees) ? rawTrees : []).map((t) =>
+      enrichTree(t)
+    );
 
     const totalTrees = trees.length;
     const aliveCount = trees.filter(
@@ -303,7 +358,9 @@ class TreeService {
     ).length;
     const deadCount = trees.filter((t) => t.status === 'reported_dead').length;
     const awaitingCount = 0;
-    const needsAttentionCount = trees.filter((t) => t.status === 'needs_attention').length;
+    const needsAttentionCount = trees.filter(
+      (t) => t.status === 'needs_attention'
+    ).length;
     const overdueCount = trees.filter((t) => t.isOverdue).length;
     const replacementCount = trees.filter((t) => t.isReplacement).length;
 
@@ -313,7 +370,7 @@ class TreeService {
 
     const orgMap = new Map();
     for (const tree of trees) {
-      const key = tree.organisation;
+      const key = tree.organisation || 'Unassigned';
       if (!orgMap.has(key)) {
         orgMap.set(key, {
           organisation: key,
@@ -336,7 +393,8 @@ class TreeService {
 
     const recentActivity = [];
     for (const tree of trees) {
-      for (const item of tree.timeline) {
+      const timeline = Array.isArray(tree.timeline) ? tree.timeline : [];
+      for (const item of timeline) {
         recentActivity.push({
           treeId: tree.treeId,
           species: tree.species,
@@ -346,12 +404,14 @@ class TreeService {
           reportedCondition: item.reportedCondition,
           evidenceType: item.evidenceType,
           notes: item.notes,
-          submittedAt: item.submittedAt
+          submittedAt: item.submittedAt || ''
         });
       }
     }
 
-    recentActivity.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+    recentActivity.sort((a, b) =>
+      String(b.submittedAt || '').localeCompare(String(a.submittedAt || ''))
+    );
 
     return {
       kpis: {
