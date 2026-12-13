@@ -43,25 +43,33 @@ function writeAll(trees) {
 
   fs.writeFileSync(tempFile, JSON.stringify(trees, null, 2), 'utf8');
   fs.renameSync(tempFile, DATA_FILE);
+  return trees;
 }
 
-function getAllTrees() {
+function findAll() {
   return readAll();
 }
 
-function getTreeById(id) {
+function findById(id) {
   const trees = readAll();
   return trees.find((tree) => String(tree.id) === String(id)) || null;
 }
 
-function createTree(newTree) {
+function create(newTree) {
   const trees = readAll();
   trees.push(newTree);
   writeAll(trees);
   return newTree;
 }
 
-function updateTree(id, updates) {
+function createMany(newTrees) {
+  const trees = readAll();
+  trees.push(...newTrees);
+  writeAll(trees);
+  return newTrees;
+}
+
+function update(id, updates) {
   const trees = readAll();
   const index = trees.findIndex((tree) => String(tree.id) === String(id));
   if (index === -1) return null;
@@ -76,11 +84,31 @@ function updateTree(id, updates) {
   return trees[index];
 }
 
+function save(tree) {
+  const trees = readAll();
+  const index = trees.findIndex((t) => String(t.id) === String(tree.id));
+  if (index === -1) {
+    trees.push(tree);
+  } else {
+    trees[index] = tree;
+  }
+  writeAll(trees);
+  return tree;
+}
+
 module.exports = {
   DATA_FILE,
   SEED_FILE,
-  getAllTrees,
-  getTreeById,
-  createTree,
-  updateTree
+  findAll,
+  findById,
+  create,
+  createMany,
+  update,
+  save,
+  saveAll: writeAll,
+  writeAll,
+  getAllTrees: findAll,
+  getTreeById: findById,
+  createTree: create,
+  updateTree: update
 };
