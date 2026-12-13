@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Submit Tree Update — TreeProof</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page-main">
+    <div class="container">
+      <div class="page-header">
+        <h1>Submit Tree Observation</h1>
+        <p>Every update is appended as a permanent timeline entry—previous observations are never overwritten or deleted.</p>
+      </div>
+
+      <div id="update-feedback"></div>
+
+      <div class="card">
+        <form id="update-tree-form" class="form-grid" novalidate>
+          <div class="form-group">
+            <label for="treeIdSelect">Select Tree ID *</label>
+            <select id="treeIdSelect" name="treeId" required>
+              <option value="">Loading trees...</option>
+            </select>
+            <span class="hint" id="selected-tree-hint">Choose an active tree to record a new check.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="observationDate">Observation Date *</label>
+            <input type="date" id="observationDate" name="observationDate" required />
+          </div>
+
+          <div class="form-group">
+            <label for="reportedCondition">Reported Condition *</label>
+            <select id="reportedCondition" name="reportedCondition" required>
+              <option value="alive">Alive</option>
+              <option value="needs_attention">Needs Attention</option>
+              <option value="dead">Dead (Locks record permanently)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="evidenceType">Evidence Confidence *</label>
+            <select id="evidenceType" name="evidenceType">
+              <option value="self_reported">Self-Reported</option>
+              <option value="independently_verified">Independently Verified</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="submittedBy">Observer / Caretaker Name</label>
+            <input type="text" id="submittedBy" name="submittedBy" placeholder="Defaults to registered caretaker if blank" />
+          </div>
+
+          <div class="form-group" id="next-check-group">
+            <label for="nextVerificationDate">Next Scheduled Verification Date</label>
+            <input type="date" id="nextVerificationDate" name="nextVerificationDate" />
+            <span class="hint">Defaults to 60 days after observation date (ignored if marked Dead).</span>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="notes">Observation Notes *</label>
+            <textarea id="notes" name="notes" placeholder="Describe leaf health, height, soil condition, or cause of loss..." required></textarea>
+          </div>
+
+          <div class="form-group full-width" style="display: flex; flex-direction: row; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.35rem;">
+            <button type="submit" class="btn btn-primary" id="btn-submit-update">Record Observation</button>
+            <a class="btn btn-secondary" href="dashboard.html">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/update.js"></script>
+</body>
+</html>

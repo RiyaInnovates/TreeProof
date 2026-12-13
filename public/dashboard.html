@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — TreeProof</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page-main">
+    <div class="container">
+      <div class="page-header">
+        <h1>Plantation Survival Dashboard</h1>
+        <p>Monitor overall tree survival, overdue verification alerts, and registered tree records.</p>
+      </div>
+
+      <div id="dashboard-status"></div>
+
+      <!-- KPI Summary Cards -->
+      <section class="kpi-grid" id="dashboard-kpis">
+        <div class="kpi-card">
+          <div class="kpi-label">Registered Trees</div>
+          <div class="kpi-value" id="kpi-total">--</div>
+          <div class="kpi-sub">Total permanent records</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Reported Alive</div>
+          <div class="kpi-value" id="kpi-alive">--</div>
+          <div class="kpi-sub">Latest status Alive</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Needs Attention</div>
+          <div class="kpi-value" id="kpi-attention">--</div>
+          <div class="kpi-sub">Requires care follow-up</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Verification Overdue</div>
+          <div class="kpi-value" id="kpi-overdue">--</div>
+          <div class="kpi-sub">Past scheduled check date</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Reported Dead</div>
+          <div class="kpi-value" id="kpi-dead">--</div>
+          <div class="kpi-sub">Retained in unbroken record</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Survival Rate</div>
+          <div class="kpi-value" id="kpi-survival">--%</div>
+          <div class="kpi-sub">Based on verified/reported status</div>
+        </div>
+      </section>
+
+      <!-- Filters & Tree Registry Table -->
+      <section class="card">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem;">
+          <h2 style="margin: 0;">Registered Trees</h2>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center;">
+            <select id="filter-status" aria-label="Filter by status" style="width: auto; min-width: 185px;">
+              <option value="ALL">All Statuses</option>
+              <option value="Alive">Alive</option>
+              <option value="Needs Attention">Needs Attention</option>
+              <option value="Dead">Dead</option>
+              <option value="Awaiting Verification">Awaiting Verification</option>
+              <option value="OVERDUE">Verification Overdue</option>
+            </select>
+            <input id="filter-search" type="search" placeholder="Filter by org, ID, species, location..." style="width: auto; min-width: 240px;" />
+            <a href="register.html" class="btn btn-primary btn-sm">+ Register Tree</a>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Organization</th>
+                <th>Tree ID</th>
+                <th>Species</th>
+                <th>Location</th>
+                <th>Planted Date</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-trees-body">
+              <tr>
+                <td colspan="7" class="hint">Loading trees...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

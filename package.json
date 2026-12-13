@@ -1,0 +1,12 @@
+{
+  "name": "treeproof",
+  "version": "1.0.0",
+  "description": "Every Tree Has a Story. Every Survival Counts.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

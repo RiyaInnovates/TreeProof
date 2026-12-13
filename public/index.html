@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TreeProof — Every Tree Has a Story. Every Survival Counts.</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Full-Screen Opening Animation: Big Tree -> TreeProof Homepage -->
+  <div id="sapling-intro" class="sapling-intro" role="dialog" aria-modal="true" aria-label="TreeProof opening animation">
+    <button type="button" id="btn-skip-intro" class="skip-intro-btn" aria-label="Skip intro animation">
+      Skip Intro →
+    </button>
+
+    <svg class="sapling-scene-svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A large green tree on a nature backdrop">
+      <defs>
+        <linearGradient id="tpFullSkyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#bfe7fb" />
+          <stop offset="52%" stop-color="#e3f6e8" />
+          <stop offset="100%" stop-color="#c9ebcf" />
+        </linearGradient>
+
+        <radialGradient id="tpSunGlow" cx="22%" cy="18%" r="42%">
+          <stop offset="0%" stop-color="#fff8d6" stop-opacity="0.9" />
+          <stop offset="55%" stop-color="#fff4c2" stop-opacity="0.35" />
+          <stop offset="100%" stop-color="#fff4c2" stop-opacity="0" />
+        </radialGradient>
+
+        <linearGradient id="tpHillBack" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#a5d8b0" />
+          <stop offset="100%" stop-color="#7ec490" />
+        </linearGradient>
+
+        <linearGradient id="tpMeadowFront" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#84cc94" />
+          <stop offset="100%" stop-color="#58ab6e" />
+        </linearGradient>
+
+        <linearGradient id="tpSoilGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#8d5828" />
+          <stop offset="100%" stop-color="#523012" />
+        </linearGradient>
+
+        <linearGradient id="tpLeafGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#2ecc71" />
+          <stop offset="100%" stop-color="#136637" />
+        </linearGradient>
+      </defs>
+
+      <!-- Full-Screen Sky, Sun Glow & Rolling Meadow -->
+      <rect x="0" y="0" width="800" height="500" fill="url(#tpFullSkyGrad)" />
+      <rect x="0" y="0" width="800" height="500" fill="url(#tpSunGlow)" />
+      <path d="M-40 375 Q200 325 430 368 T840 355 L840 520 L-40 520 Z" fill="url(#tpHillBack)" opacity="0.7" />
+      <path d="M-40 398 Q260 368 520 392 T840 384 L840 520 L-40 520 Z" fill="url(#tpMeadowFront)" />
+
+      <!-- Center Soil Base -->
+      <g class="intro-soil">
+        <ellipse cx="400" cy="402" rx="118" ry="22" fill="url(#tpSoilGrad)" />
+        <ellipse cx="400" cy="397" rx="90" ry="11" fill="#6b401a" opacity="0.75" />
+      </g>
+
+      <!-- Big Center Tree -->
+      <g transform="translate(400, 398)">
+        <g class="intro-tree-growth">
+          <!-- Strong Trunk -->
+          <path class="tree-trunk" d="M-9 0 L-5 -168 L5 -168 L9 0 Z" fill="#6b4226" />
+
+          <!-- Branches -->
+          <g class="tree-branches" stroke="#6b4226" stroke-linecap="round" fill="none">
+            <path d="M-3 -88 Q-44 -116 -74 -138" stroke-width="8.5" />
+            <path d="M3 -102 Q44 -132 76 -154" stroke-width="8.5" />
+            <path d="M-2 -136 Q-34 -160 -56 -178" stroke-width="6.5" />
+            <path d="M2 -144 Q34 -168 58 -186" stroke-width="6.5" />
+          </g>
+
+          <!-- Full Mature Canopy -->
+          <g class="tree-canopy-group">
+            <g class="mature-foliage">
+              <circle cx="0" cy="-202" r="68" fill="url(#tpLeafGrad)" />
+              <circle cx="-58" cy="-168" r="50" fill="#1e8449" />
+              <circle cx="58" cy="-172" r="50" fill="#1e8449" />
+              <circle cx="-35" cy="-212" r="42" fill="#27ae60" />
+              <circle cx="35" cy="-210" r="42" fill="#27ae60" />
+              <circle cx="0" cy="-236" r="40" fill="#2ecc71" />
+            </g>
+          </g>
+        </g>
+      </g>
+    </svg>
+
+    <!-- Bottom-Center TreeProof Branding Overlay -->
+    <div class="intro-branding">
+      <div class="intro-brand-row">
+        <span class="intro-brand-badge" aria-hidden="true">TP</span>
+        <span class="intro-brand-name">TreeProof</span>
+      </div>
+      <p class="intro-tagline">Every Tree Has a Story. Every Survival Counts.</p>
+    </div>
+  </div>
+
+  <header id="site-header" class="site-header"></header>
+
+  <!-- Background Falling Leaves Layer (Home Page) -->
+  <div id="falling-leaves-bg" class="falling-leaves-layer" aria-hidden="true"></div>
+
+  <main class="page-main">
+    <div class="container">
+      <!-- Hero Section -->
+      <section class="card card-earth" style="padding: 2.25rem; margin-bottom: 1.75rem;">
+        <p class="badge badge-alive" style="margin-bottom: 0.75rem;">Tree Survival &amp; Accountability</p>
+        <h1 style="font-size: clamp(1.9rem, 4vw, 2.8rem); margin: 0 0 0.75rem; line-height: 1.18;">
+          Every Tree Has a Story. Every Survival Counts.
+        </h1>
+        <p style="max-width: 68ch; color: var(--ink-secondary); font-size: 1.05rem; margin: 0 0 1.5rem;">
+          TreeProof gives every planted tree a permanent digital record—tracking initial plantation details,
+          periodic survival updates, caretaker accountability, missed verification checks, and replacement trees.
+        </p>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.85rem;">
+          <a class="btn btn-primary" href="register.html">Register a Tree</a>
+          <a class="btn btn-secondary" href="dashboard.html">Explore Dashboard</a>
+          <a class="btn btn-earth" href="search.html">Search Tree ID</a>
+        </div>
+      </section>
+
+      <!-- Problem & How It Works -->
+      <section class="grid-2" style="margin-bottom: 1.75rem;">
+        <div class="card">
+          <h2 style="margin-top: 0;">The Accountability Gap</h2>
+          <p style="color: var(--ink-secondary); margin-bottom: 0;">
+            Plantation drives often celebrate sapling counts on day one, but long-term survival records get lost
+            in spreadsheets or forgotten once a sapling dies. Without continuous tracking, communities cannot tell
+            which plantings thrive, which need care, or whether dead trees were actually replaced.
+          </p>
+        </div>
+        <div class="card">
+          <h2 style="margin-top: 0;">How TreeProof Works</h2>
+          <ol style="margin: 0; padding-left: 1.2rem; color: var(--ink-secondary); display: grid; gap: 0.45rem;">
+            <li><strong>Assign a Unique ID:</strong> Each tree receives a permanent ID such as <code>TP-0001</code>.</li>
+            <li><strong>Log Ongoing Observations:</strong> Caretakers append dated condition checks without erasing past entries.</li>
+            <li><strong>Track Overdue Checks &amp; Replacements:</strong> Missed due dates surface alerts, and replacements receive new IDs linked to original records.</li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- Live Platform Snapshot -->
+      <section style="margin-bottom: 1.75rem;">
+        <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.85rem;">
+          <h2 style="margin: 0;">Live Registry Snapshot</h2>
+          <span class="hint">Loaded from backend datastore (includes sample demonstration records)</span>
+        </div>
+        <div id="landing-metrics-status"></div>
+        <div class="kpi-grid" id="landing-kpis">
+          <div class="kpi-card"><div class="kpi-label">Registered Trees</div><div class="kpi-value" id="snap-total">--</div></div>
+          <div class="kpi-card"><div class="kpi-label">Reported Alive</div><div class="kpi-value" id="snap-alive">--</div></div>
+          <div class="kpi-card"><div class="kpi-label">Verification Overdue</div><div class="kpi-value" id="snap-overdue">--</div></div>
+          <div class="kpi-card"><div class="kpi-label">Reported Survival</div><div class="kpi-value" id="snap-survival">--%</div></div>
+        </div>
+      </section>
+
+      <!-- Core Innovation Features -->
+      <section>
+        <h2 style="margin-top: 0; margin-bottom: 0.9rem;">Core Accountability Mechanisms</h2>
+        <div class="grid-3">
+          <div class="card">
+            <h3 style="margin-top: 0;">1. Unbroken Tree Record</h3>
+            <p style="color: var(--ink-secondary); margin-bottom: 0;">
+              A tree's history never disappears. When a tree dies, its record stays intact and any replacement
+              receives a new Tree ID linked to the original tree.
+            </p>
+          </div>
+          <div class="card">
+            <h3 style="margin-top: 0;">2. Missed Check Alert</h3>
+            <p style="color: var(--ink-secondary); margin-bottom: 0;">
+              Trees past their scheduled verification date are flagged as <strong>Verification Overdue</strong> with
+              overdue duration—never automatically marked as dead.
+            </p>
+          </div>
+          <div class="card">
+            <h3 style="margin-top: 0;">3. Evidence Confidence</h3>
+            <p style="color: var(--ink-secondary); margin-bottom: 0;">
+              Every observation clearly distinguishes between <strong>Self-Reported</strong> entries and
+              <strong>Independently Verified</strong> checks.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/landing.js"></script>
+</body>
+</html>

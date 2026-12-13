@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Public Tree Lookup — TreeProof</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page-main">
+    <div class="container">
+      <div class="page-header">
+        <h1>Public Tree Verification Search</h1>
+        <p>Look up any Tree ID to inspect its public survival history and replacement chain. Private caretaker contact details are redacted.</p>
+      </div>
+
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <form id="public-search-form" style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end;">
+          <div class="form-group" style="flex: 1 1 260px;">
+            <label for="public-tree-id">Enter Tree ID</label>
+            <input type="text" id="public-tree-id" placeholder="e.g. TP-0001, TP-0002, TP-0003, TP-0004" required />
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-public-search">Search Record</button>
+        </form>
+
+        <div style="margin-top: 0.85rem; display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center;">
+          <span class="hint">Quick sample IDs:</span>
+          <button type="button" class="btn btn-secondary btn-sm sample-id-btn" data-id="TP-0001">TP-0001 (Alive)</button>
+          <button type="button" class="btn btn-secondary btn-sm sample-id-btn" data-id="TP-0002">TP-0002 (Dead + Replaced)</button>
+          <button type="button" class="btn btn-secondary btn-sm sample-id-btn" data-id="TP-0003">TP-0003 (Overdue Check)</button>
+          <button type="button" class="btn btn-secondary btn-sm sample-id-btn" data-id="TP-0004">TP-0004 (Replacement)</button>
+        </div>
+      </div>
+
+      <div id="public-search-result"></div>
+    </div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/search.js"></script>
+</body>
+</html>

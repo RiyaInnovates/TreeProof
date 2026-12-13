@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tree Profile — TreeProof</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page-main">
+    <div class="container">
+      <div class="page-header" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
+        <div>
+          <h1 id="tree-title">Tree Record</h1>
+          <p id="tree-subtitle">Complete unbroken survival and observation history.</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+          <a class="btn btn-primary" id="link-update-tree" href="update.html">Submit Update</a>
+          <a class="btn btn-secondary" href="dashboard.html">Dashboard</a>
+        </div>
+      </div>
+
+      <div id="tree-alerts"></div>
+      <div id="tree-profile-content">
+        <div class="card"><p class="hint">Loading tree record...</p></div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/tree.js"></script>
+</body>
+</html>

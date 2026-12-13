@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register a Tree — TreeProof</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page-main">
+    <div class="container">
+      <div class="page-header">
+        <h1>Register a New Tree</h1>
+        <p>Record the core plantation, caretaker, and verification details to assign permanent Tree IDs.</p>
+      </div>
+
+      <div id="register-feedback"></div>
+
+      <form id="register-tree-form" class="card" novalidate>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="species">Tree Species *</label>
+            <input id="species" name="species" type="text" required placeholder="e.g. Neem, Peepal, Banyan" />
+          </div>
+
+          <div class="form-group">
+            <label for="plantedDate">Plantation Date *</label>
+            <input id="plantedDate" name="plantedDate" type="date" required />
+          </div>
+
+          <div class="form-group full-width">
+            <label for="locationText">Location *</label>
+            <input id="locationText" name="locationText" type="text" required placeholder="e.g. Ward 12 Green Belt, Charoda" />
+          </div>
+
+          <div class="form-group">
+            <label for="caretakerName">Caretaker Name *</label>
+            <input id="caretakerName" name="caretakerName" type="text" required placeholder="Responsible person's name" />
+          </div>
+
+          <div class="form-group">
+            <label for="organisationName">Organisation Name *</label>
+            <input id="organisationName" name="organisationName" type="text" required placeholder="e.g. EcoStep College Society" />
+          </div>
+
+          <div class="form-group">
+            <label for="caretakerContact">Caretaker Contact</label>
+            <input id="caretakerContact" name="caretakerContact" type="text" placeholder="Phone or email (internal record)" />
+          </div>
+
+          <div class="form-group">
+            <label for="condition">Record Condition</label>
+            <select id="condition" name="condition">
+              <option value="Alive" selected>Alive</option>
+              <option value="Needs Attention">Needs Attention</option>
+              <option value="Dead">Dead</option>
+              <option value="Awaiting Verification">Awaiting Verification</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="quantity">Number of Trees</label>
+            <input id="quantity" name="quantity" type="number" min="1" max="500" value="1" />
+            <span class="hint">Enter 50 if planting 50 identical saplings in one batch.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="nextVerificationDate">Next Scheduled Verification Date</label>
+            <input id="nextVerificationDate" name="nextVerificationDate" type="date" />
+            <span class="hint">Defaults to 60 days after plantation date if left blank.</span>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.5rem;">
+          <button type="submit" id="btn-submit-tree" class="btn btn-primary">Register Tree</button>
+          <a href="dashboard.html" class="btn btn-secondary">View Dashboard</a>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <footer id="site-footer" class="site-footer"></footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/register.js"></script>
+</body>
+</html>
